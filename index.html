@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FoodTrack 🍅 – Learn Blockchain Through Food Journeys</title>
+  <meta name="description" content="A playful blockchain explorer that teaches how blocks, hashes, mining, and chain validity work — through delicious food journeys from farm to store." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ✨ Sparkle canvas for mining animation -->
+  <canvas id="sparkleCanvas"></canvas>
+
+  <!-- Header -->
+  <header id="app-header">
+    <div class="header-inner">
+      <div class="logo">
+        <span class="logo-icon">🍅</span>
+        <h1>FoodTrack</h1>
+        <span class="logo-subtitle">blockchain explorer</span>
+      </div>
+      <button id="verifyBtn" class="verify-btn" onclick="verifyBlockchain()">
+        <span class="verify-icon">🔗</span> Verify Chain
+      </button>
+    </div>
+  </header>
+
+  <!-- Verification Toast -->
+  <div id="verifyToast" class="verify-toast hidden">
+    <span id="verifyToastIcon"></span>
+    <span id="verifyToastMsg"></span>
+  </div>
+
+  <!-- Tab Navigation -->
+  <nav id="tab-nav">
+    <button class="tab-btn active" data-tab="add" id="tab-add">
+      <span class="tab-icon">📝</span>
+      <span class="tab-label">Add Event</span>
+    </button>
+    <button class="tab-btn" data-tab="chain" id="tab-chain">
+      <span class="tab-icon">⛓️</span>
+      <span class="tab-label">Blockchain</span>
+    </button>
+    <button class="tab-btn" data-tab="mine" id="tab-mine">
+      <span class="tab-icon">⛏️</span>
+      <span class="tab-label">Mine Blocks</span>
+    </button>
+  </nav>
+
+  <!-- Main Content -->
+  <main id="main-content">
+
+    <!-- ===== TAB 1: Add Event ===== -->
+    <section id="panel-add" class="tab-panel active">
+      <div class="panel-header">
+        <h2>🌱 Add a Food Event</h2>
+        <p class="panel-desc">Track your food's journey from farm to fork. Each event becomes a block on the chain!</p>
+      </div>
+      <form id="eventForm" class="event-form">
+        <div class="form-group">
+          <label for="eventType">Event Type</label>
+          <div class="select-wrapper">
+            <select id="eventType" name="type" required>
+              <option value="" disabled selected>Choose a stage…</option>
+              <option value="farm">🌾 Farm – Harvested</option>
+              <option value="transport">🚚 Transport – In Transit</option>
+              <option value="store">🏬 Store – On Shelf</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="batchId">Batch ID</label>
+          <input type="text" id="batchId" name="batch_id" placeholder="e.g. BATCH-2026-042" required />
+        </div>
+        <div class="form-group">
+          <label for="eventDetails">Details</label>
+          <textarea id="eventDetails" name="details" rows="3" placeholder="e.g. Organic tomatoes from Green Valley Farm" required></textarea>
+        </div>
+        <button type="submit" class="btn-primary" id="addEventBtn">
+          <span>➕ Add to Blockchain</span>
+        </button>
+      </form>
+      <!-- Success feedback -->
+      <div id="addSuccess" class="add-success hidden">
+        <span class="success-icon">✅</span>
+        <span>Block added successfully! View it in the Blockchain tab.</span>
+      </div>
+    </section>
+
+    <!-- ===== TAB 2: Blockchain View ===== -->
+    <section id="panel-chain" class="tab-panel">
+      <div class="panel-header">
+        <h2>⛓️ Blockchain Ledger</h2>
+        <p class="panel-desc">Each card is a block. Follow the vertical timeline from farm → transport → store.</p>
+      </div>
+      <div id="blockchain-timeline" class="blockchain-timeline"></div>
+      <div id="emptyChainMsg" class="empty-msg hidden">
+        <span class="empty-icon">📭</span>
+        <p>No events yet! Head to <strong>Add Event</strong> to start your food journey.</p>
+      </div>
+    </section>
+
+    <!-- ===== TAB 3: Mine Blocks ===== -->
+    <section id="panel-mine" class="tab-panel">
+      <div class="panel-header">
+        <h2>⛏️ Mining Station</h2>
+        <p class="panel-desc">Mining recalculates all hashes and re-links the chain. It's like fixing a broken necklace! ✨</p>
+      </div>
+      <div class="mine-station">
+        <div class="mine-visual">
+          <div id="mineStatusIcon" class="mine-icon">⛏️</div>
+          <div id="mineProgressBar" class="mine-progress-bar">
+            <div id="mineProgressFill" class="mine-progress-fill"></div>
+          </div>
+          <p id="mineStatusText" class="mine-status-text">Ready to mine</p>
+        </div>
+        <button id="mineBtn" class="btn-mine" onclick="mineBlocks()">
+          <span>⛏️ Mine All Blocks</span>
+        </button>
+        <div id="mineResult" class="mine-result hidden"></div>
+      </div>
+      <!-- Mining log -->
+      <div id="mineLog" class="mine-log hidden">
+        <h3>📋 Mining Log</h3>
+        <ul id="mineLogList"></ul>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Edit Modal -->
+  <div id="editModal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>✏️ Edit Block</h3>
+        <button class="modal-close" onclick="closeEditModal()">✕</button>
+      </div>
+      <form id="editForm" class="event-form">
+        <input type="hidden" id="editIndex" />
+        <div class="form-group">
+          <label for="editType">Event Type</label>
+          <div class="select-wrapper">
+            <select id="editType" name="type" required>
+              <option value="farm">🌾 Farm</option>
+              <option value="transport">🚚 Transport</option>
+              <option value="store">🏬 Store</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="editBatch">Batch ID</label>
+          <input type="text" id="editBatch" name="batch_id" required />
+        </div>
+        <div class="form-group">
+          <label for="editDetails">Details</label>
+          <textarea id="editDetails" name="details" rows="3" required></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" onclick="closeEditModal()">Cancel</button>
+          <button type="submit" class="btn-primary">💾 Save Changes</button>
+        </div>
+        <p class="edit-warning">⚠️ Editing will change this block's hash and <strong>break the chain</strong>. Mine again to fix it!</p>
+      </form>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer id="app-footer">
+    <p>🍅 FoodTrack — Making blockchain deliciously simple · Built with 💛</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
